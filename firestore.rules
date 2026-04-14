@@ -1,0 +1,194 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - nombre: string (required)
+    //   - email: string (required, email format)
+    //   - telefono: string (optional)
+    //   - foto_perfil: string (optional)
+    //   - role: string (required, enum: ['user', 'admin'])
+    //   - created_at: timestamp (required)
+    //
+    // Collection: reportes
+    // Document ID: auto-generated
+    // Fields:
+    //   - usuario_id: string (optional)
+    //   - tipo_incidente: string (required, enum: ['Maltrato', 'Herido/Muerto', 'Perdido/Abandonado'])
+    //   - calle: string (required)
+    //   - colonia: string (required)
+    //   - estado_animal: string (required)
+    //   - foto_evidencia: string (optional)
+    //   - latitud: number (optional)
+    //   - longitud: number (optional)
+    //   - estatus: string (required, enum: ['Pendiente', 'En Revisión', 'Atendido'])
+    //   - fecha_reporte: timestamp (required)
+    //
+    // Collection: refugios
+    // Document ID: auto-generated
+    // Fields:
+    //   - nombre: string (required)
+    //   - direccion: string (required)
+    //   - telefono: string (optional)
+    //   - latitud: number (required)
+    //   - longitud: number (required)
+    //   - paypal_link: string (optional)
+    //
+    // Collection: donaciones
+    // Document ID: auto-generated
+    // Fields:
+    //   - refugio_id: string (required)
+    //   - monto: number (required, positive)
+    //   - donante_nombre: string (optional)
+    //   - fecha: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "roberto.leonmontemayor@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['nombre', 'email', 'role', 'created_at']) &&
+             data.nombre is string && data.nombre.size() > 0 && data.nombre.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.role in ['user', 'admin'] &&
+             data.created_at is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['tipo_incidente', 'calle', 'colonia', 'estado_animal', 'estatus', 'fecha_reporte']) &&
+             data.tipo_incidente in ['Maltrato', 'Herido/Muerto', 'Perdido/Abandonado'] &&
+             data.calle is string && data.calle.size() > 0 && data.calle.size() < 200 &&
+             data.colonia is string && data.colonia.size() > 0 && data.colonia.size() < 100 &&
+             data.estado_animal is string && data.estado_animal.size() > 0 && data.estado_animal.size() < 2000 &&
+             data.estatus in ['Pendiente', 'En Revisión', 'Atendido'] &&
+             data.fecha_reporte is timestamp;
+    }
+
+    function isValidRefugio(data) {
+      return data.keys().hasAll(['nombre', 'direccion']) &&
+             data.nombre is string && data.nombre.size() > 0 && data.nombre.size() < 100 &&
+             data.direccion is string && data.direccion.size() > 0 && data.direccion.size() < 500 &&
+             (!('latitud' in data) || data.latitud is number) &&
+             (!('longitud' in data) || data.longitud is number) &&
+             (!('telefono' in data) || data.telefono is string) &&
+             (!('paypal_link' in data) || data.paypal_link is string) &&
+             (!('acepta_voluntarios' in data) || data.acepta_voluntarios is bool) &&
+             (!('acepta_donaciones' in data) || data.acepta_donaciones is bool);
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['refugio_id', 'monto', 'fecha']) &&
+             data.refugio_id is string &&
+             data.monto is number && data.monto > 0 &&
+             data.fecha is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['reporte_id', 'usuario_id', 'texto', 'fecha']) &&
+             data.reporte_id is string &&
+             data.usuario_id is string &&
+             data.texto is string && data.texto.size() > 0 && data.texto.size() < 2000 &&
+             data.fecha is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && isOwner(userId);
+    }
+
+    match /reportes/{reporteId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidReport(request.resource.data);
+      allow update: if (isAdmin() || (isAuthenticated() && request.auth.uid == resource.data.usuario_id)) && isValidReport(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /comentarios/{comentarioId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidComment(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /refugios/{refugioId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidRefugio(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /donaciones/{donacionId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isValidDonation(request.resource.data);
+    }
+
+    match /adopciones/{adopcionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /perdidos/{perdidoId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (request.auth.uid == resource.data.usuario_id || isAdmin());
+    }
+
+    match /solicitudes_adopcion/{solicitudId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.usuario_id || isAdmin());
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+    }
+
+    match /voluntariado/{voluntarioId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    match /campanas/{campanaId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /articulos/{articuloId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

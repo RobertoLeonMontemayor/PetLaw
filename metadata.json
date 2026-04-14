@@ -1,0 +1,6 @@
+{
+  "name": "PetLaw",
+  "description": "Plataforma integral para el reporte de maltrato animal, consulta legal y apoyo a refugios en Nuevo Laredo.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

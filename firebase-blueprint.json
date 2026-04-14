@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "users": {
+      "title": "Usuario",
+      "description": "Información de los usuarios de la plataforma.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string", "description": "Nombre completo del usuario." },
+        "email": { "type": "string", "format": "email", "description": "Correo electrónico." },
+        "telefono": { "type": "string", "description": "Teléfono de contacto." },
+        "foto_perfil": { "type": "string", "description": "URL de la foto de perfil." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "Rol del usuario." },
+        "proposito": { "type": "string", "description": "Propósito del usuario en la plataforma." },
+        "created_at": { "type": "string", "format": "date-time", "description": "Fecha de registro." }
+      },
+      "required": ["nombre", "email", "role"]
+    },
+    "reportes": {
+      "title": "Reporte",
+      "description": "Reportes de maltrato o animales en situación de riesgo.",
+      "type": "object",
+      "properties": {
+        "usuario_id": { "type": "string", "description": "ID del usuario que reporta." },
+        "tipo_incidente": { "type": "string", "enum": ["Maltrato", "Herido/Muerto", "Perdido/Abandonado"], "description": "Tipo de incidente." },
+        "calle": { "type": "string", "description": "Calle y número." },
+        "colonia": { "type": "string", "description": "Colonia." },
+        "estado_animal": { "type": "string", "description": "Descripción del estado del animal." },
+        "foto_evidencia": { "type": "string", "description": "URL de la foto de evidencia." },
+        "latitud": { "type": "number", "description": "Latitud geográfica." },
+        "longitud": { "type": "number", "description": "Longitud geográfica." },
+        "estatus": { "type": "string", "enum": ["Pendiente", "En Revisión", "Atendido"], "description": "Estatus del reporte." },
+        "fecha_reporte": { "type": "string", "format": "date-time", "description": "Fecha del reporte." }
+      },
+      "required": ["tipo_incidente", "calle", "estado_animal", "estatus"]
+    },
+    "refugios": {
+      "title": "Refugio",
+      "description": "Información de refugios de animales.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string", "description": "Nombre del refugio." },
+        "direccion": { "type": "string", "description": "Dirección física." },
+        "telefono": { "type": "string", "description": "Teléfono de contacto." },
+        "latitud": { "type": "number", "description": "Latitud geográfica." },
+        "longitud": { "type": "number", "description": "Longitud geográfica." },
+        "paypal_link": { "type": "string", "description": "Enlace para donaciones por PayPal." }
+      },
+      "required": ["nombre", "direccion", "latitud", "longitud"]
+    },
+    "donaciones": {
+      "title": "Donación",
+      "description": "Registro de intenciones de donación.",
+      "type": "object",
+      "properties": {
+        "refugio_id": { "type": "string", "description": "ID del refugio beneficiado." },
+        "monto": { "type": "number", "description": "Monto de la donación." },
+        "donante_nombre": { "type": "string", "description": "Nombre del donante." },
+        "fecha": { "type": "string", "format": "date-time", "description": "Fecha de la donación." }
+      },
+      "required": ["refugio_id", "monto"]
+    },
+    "adopciones": {
+      "title": "Adopción",
+      "description": "Información de animales disponibles para adopción.",
+      "type": "object",
+      "properties": {
+        "nombre": { "type": "string" },
+        "especie": { "type": "string", "enum": ["Perro", "Gato", "Otro"] },
+        "raza": { "type": "string" },
+        "edad": { "type": "string" },
+        "descripcion": { "type": "string" },
+        "foto": { "type": "string" },
+        "refugio_id": { "type": "string" },
+        "estatus": { "type": "string", "enum": ["Disponible", "Adoptado"] },
+        "fecha_publicacion": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nombre", "especie", "estatus"]
+    },
+    "perdidos": {
+      "title": "Mascota Perdida/Encontrada",
+      "description": "Reportes de mascotas perdidas o encontradas por ciudadanos.",
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["Perdido", "Encontrado"] },
+        "nombre": { "type": "string" },
+        "especie": { "type": "string", "enum": ["Perro", "Gato", "Otro"] },
+        "descripcion": { "type": "string" },
+        "ubicacion": { "type": "string" },
+        "contacto": { "type": "string" },
+        "foto": { "type": "string" },
+        "usuario_id": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tipo", "especie", "descripcion", "contacto"]
+    },
+    "solicitudes_adopcion": {
+      "title": "Solicitud de Adopción",
+      "description": "Solicitudes enviadas por usuarios interesados en adoptar.",
+      "type": "object",
+      "properties": {
+        "adopcion_id": { "type": "string" },
+        "usuario_id": { "type": "string" },
+        "nombre_interesado": { "type": "string" },
+        "telefono": { "type": "string" },
+        "mensaje": { "type": "string" },
+        "estatus": { "type": "string", "enum": ["Pendiente", "Aprobada", "Rechazada"] },
+        "fecha": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adopcion_id", "usuario_id", "nombre_interesado", "telefono"]
+    },
+    "voluntariado": {
+      "title": "Solicitud de Voluntariado",
+      "description": "Usuarios interesados en ser voluntarios en refugios.",
+      "type": "object",
+      "properties": {
+        "refugio_id": { "type": "string" },
+        "usuario_id": { "type": "string" },
+        "nombre": { "type": "string" },
+        "habilidades": { "type": "string" },
+        "disponibilidad": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refugio_id", "usuario_id", "nombre"]
+    },
+    "campanas": {
+      "title": "Campaña de Salud Animal",
+      "description": "Campañas de vacunación, esterilización o eventos.",
+      "type": "object",
+      "properties": {
+        "titulo": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["Vacunación", "Esterilización", "Adopción", "Otro"] },
+        "descripcion": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "ubicacion": { "type": "string" },
+        "organizador": { "type": "string" },
+        "costo": { "type": "string" }
+      },
+      "required": ["titulo", "tipo", "fecha", "ubicacion"]
+    },
+    "articulos": {
+      "title": "Artículo Educativo",
+      "description": "Contenido educativo sobre cuidado y leyes animales.",
+      "type": "object",
+      "properties": {
+        "titulo": { "type": "string" },
+        "categoria": { "type": "string", "enum": ["Cuidado", "Legal", "Salud", "Rescate"] },
+        "contenido": { "type": "string" },
+        "imagen": { "type": "string" },
+        "autor": { "type": "string" },
+        "fecha": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titulo", "categoria", "contenido"]
+    },
+    "comentarios": {
+      "title": "Comentario de Reporte",
+      "description": "Comentarios de actualización dejados por administradores en los reportes.",
+      "type": "object",
+      "properties": {
+        "reporte_id": { "type": "string", "description": "ID del reporte al que pertenece el comentario." },
+        "usuario_id": { "type": "string", "description": "ID del administrador que comenta." },
+        "nombre_admin": { "type": "string", "description": "Nombre del administrador." },
+        "texto": { "type": "string", "description": "Contenido del comentario." },
+        "fecha": { "type": "string", "format": "date-time", "description": "Fecha del comentario." }
+      },
+      "required": ["reporte_id", "usuario_id", "texto", "fecha"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "users",
+      "description": "Documentos de perfil de usuario."
+    },
+    "/reportes/{reporteId}": {
+      "schema": "reportes",
+      "description": "Colección de reportes ciudadanos."
+    },
+    "/refugios/{refugioId}": {
+      "schema": "refugios",
+      "description": "Colección de refugios registrados."
+    },
+    "/donaciones/{donacionId}": {
+      "schema": "donaciones",
+      "description": "Registro de donaciones realizadas."
+    },
+    "/adopciones/{adopcionId}": {
+      "schema": "adopciones",
+      "description": "Catálogo de animales en adopción."
+    },
+    "/perdidos/{perdidoId}": {
+      "schema": "perdidos",
+      "description": "Mascotas perdidas o encontradas."
+    },
+    "/solicitudes_adopcion/{solicitudId}": {
+      "schema": "solicitudes_adopcion",
+      "description": "Solicitudes de adopción."
+    },
+    "/voluntariado/{voluntarioId}": {
+      "schema": "voluntariado",
+      "description": "Solicitudes de voluntariado."
+    },
+    "/campanas/{campanaId}": {
+      "schema": "campanas",
+      "description": "Campañas de salud y eventos."
+    },
+    "/articulos/{articuloId}": {
+      "schema": "articulos",
+      "description": "Artículos educativos y blog."
+    },
+    "/comentarios/{comentarioId}": {
+      "schema": "comentarios",
+      "description": "Colección de comentarios de actualización."
+    }
+  }
+}
